@@ -7,3 +7,7 @@ apache_vhosts: []
 apache_tls: "none"
 apache_ssl_cert: /etc/ssl/certs/ssl-cert-snakeoil.pem
 apache_ssl_key: /etc/ssl/private/ssl-cert-snakeoil.key
+
+apache_letsencrypt_email: ""        # required with apache_tls: letsencrypt
+apache_letsencrypt_staging: false   # true = Let's Encrypt's test server (no rate limits, untrusted certs)
+apache_letsencrypt_webroot: /var/www/letsencrypt

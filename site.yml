@@ -12,11 +12,14 @@
 
 - name: Smoke test
   hosts: services
+  tags: [smoke]
+  vars:
+    smoke_tls: "{{ apache_tls | default('none') }}"
   tasks:
     - name: Every vhost answers
       ansible.builtin.uri:
-        url: "https://{{ item.server_name }}/"
-        validate_certs: false
+        url: "{{ 'http' if smoke_tls == 'none' else 'https' }}://{{ item.server_name }}/"
+        validate_certs: "{{ smoke_tls == 'letsencrypt' and not (apache_letsencrypt_staging | default(false)) }}"
         status_code: [200, 301, 302, 303, 307, 401]
       loop: "{{ apache_vhosts }}"
       loop_control:

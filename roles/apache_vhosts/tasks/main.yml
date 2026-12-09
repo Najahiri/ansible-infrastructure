@@ -1,6 +1,6 @@
 - name: Install Apache
   ansible.builtin.apt:
-    name: [apache2, ssl-cert]
+    name: "{{ ['apache2', 'ssl-cert'] + (['certbot'] if apache_tls == 'letsencrypt' else []) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -12,24 +12,42 @@
   loop: "{{ apache_modules }}"
   notify: Restart apache
 
-- name: Deploy vhost configs
-  ansible.builtin.template:
-    src: vhost.conf.j2
-    dest: "/etc/apache2/sites-available/{{ item.name }}.conf"
+# --- ACME challenge, served on port 80 for every site ---
+- name: Create the ACME challenge folder
+  ansible.builtin.file:
+    path: "{{ apache_letsencrypt_webroot }}/.well-known/acme-challenge"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: apache_tls == 'letsencrypt'
+
+- name: Serve ACME challenges on every site
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/acme-challenge.conf
+    content: |
+      # Managed by Ansible
+      Alias /.well-known/acme-challenge/ {{ apache_letsencrypt_webroot }}/.well-known/acme-challenge/
+      <Directory {{ apache_letsencrypt_webroot }}/.well-known/acme-challenge/>
+          Require all granted
+          Options None
+          AllowOverride None
+          ForceType text/plain
+      </Directory>
     mode: "0644"
-  loop: "{{ apache_vhosts }}"
-  loop_control:
-    label: "{{ item.name }}"
+  when: apache_tls == 'letsencrypt'
   notify: Reload apache
 
-- name: Enable vhosts
-  ansible.builtin.command: "a2ensite {{ item.name }}"
+- name: Enable the ACME challenge config
+  ansible.builtin.command: a2enconf acme-challenge
   args:
-    creates: "/etc/apache2/sites-enabled/{{ item.name }}.conf"
-  loop: "{{ apache_vhosts }}"
-  loop_control:
-    label: "{{ item.name }}"
+    creates: /etc/apache2/conf-enabled/acme-challenge.conf
+  when: apache_tls == 'letsencrypt'
   notify: Reload apache
+
+# --- Vhosts, first pass ---
+- name: Deploy and enable vhosts
+  ansible.builtin.include_tasks: vhosts.yml
 
 - name: Disable the default site
   ansible.builtin.command: a2dissite 000-default
@@ -47,3 +65,42 @@
   community.general.ufw:
     rule: allow
     name: Apache Full
+
+# --- Certificates ---
+- name: Apply Apache changes before requesting certificates
+  ansible.builtin.meta: flush_handlers
+
+- name: Request Let's Encrypt certificates
+  ansible.builtin.command:
+    argv: >-
+      {{ certbot_argv
+         + (['--email', apache_letsencrypt_email] if apache_letsencrypt_email else ['--register-unsafely-without-email'])
+         + (['--test-cert'] if apache_letsencrypt_staging else []) }}
+  vars:
+    certbot_argv:
+      - certbot
+      - certonly
+      - --non-interactive
+      - --agree-tos
+      - --webroot
+      - --webroot-path
+      - "{{ apache_letsencrypt_webroot }}"
+      - --cert-name
+      - "{{ item.name }}"
+      - --domains
+      - "{{ ([item.server_name] + item.server_aliases | default([])) | join(',') }}"
+      - --keep-until-expiring
+      - --deploy-hook
+      - systemctl reload apache2
+  register: certbot_result
+  changed_when: "'Successfully received certificate' in certbot_result.stdout"
+  loop: "{{ apache_vhosts }}"
+  loop_control:
+    label: "{{ item.server_name }}"
+  when: apache_tls == 'letsencrypt'
+  tags: [certbot_request]
+
+# --- Vhosts, second pass: adds HTTPS where a certificate now exists ---
+- name: Add the HTTPS vhosts
+  ansible.builtin.include_tasks: vhosts.yml
+  when: apache_tls == 'letsencrypt'

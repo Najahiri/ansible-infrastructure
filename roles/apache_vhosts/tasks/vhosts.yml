@@ -1,0 +1,32 @@
+- name: Check which vhosts have a Let's Encrypt certificate
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ item.name }}/fullchain.pem"
+  loop: "{{ apache_vhosts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: apache_cert_stat
+  when: apache_tls == 'letsencrypt'
+
+- name: Remember the result per vhost
+  ansible.builtin.set_fact:
+    apache_cert_present: "{{ dict(apache_cert_stat.results | map(attribute='item.name') | zip(apache_cert_stat.results | map(attribute='stat.exists'))) }}"
+  when: apache_tls == 'letsencrypt'
+
+- name: Deploy vhost configs
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: "/etc/apache2/sites-available/{{ item.name }}.conf"
+    mode: "0644"
+  loop: "{{ apache_vhosts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload apache
+
+- name: Enable vhosts
+  ansible.builtin.command: "a2ensite {{ item.name }}"
+  args:
+    creates: "/etc/apache2/sites-enabled/{{ item.name }}.conf"
+  loop: "{{ apache_vhosts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload apache

@@ -4,7 +4,6 @@
 {% for alias in item.server_aliases | default([]) %}
     ServerAlias {{ alias }}
 {% endfor %}
-
 {% if item.proxy_to is defined %}
     ProxyPreserveHost On
     ProxyPass / {{ item.proxy_to }}{{ ' upgrade=websocket' if item.websocket | default(false) else '' }}
@@ -20,24 +19,33 @@
     ErrorLog ${APACHE_LOG_DIR}/{{ item.name }}_error.log
     CustomLog ${APACHE_LOG_DIR}/{{ item.name }}_access.log combined
 {% endmacro %}
+{% set has_cert = apache_tls == 'selfsigned' or (apache_cert_present | default({})).get(item.name, false) %}
+<VirtualHost *:80>
 {% if apache_tls == 'none' %}
-<VirtualHost *:80>
 {{ site() }}
-</VirtualHost>
 {% else %}
-<VirtualHost *:80>
     ServerName {{ item.server_name }}
 {% for alias in item.server_aliases | default([]) %}
     ServerAlias {{ alias }}
 {% endfor %}
-    Redirect permanent / https://{{ item.server_name }}/
+    # Everything goes to HTTPS, except Let's Encrypt's challenge files
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ https://%{SERVER_NAME}%{REQUEST_URI} [R=301,L]
+{% endif %}
 </VirtualHost>
+{% if apache_tls != 'none' and has_cert %}
 
 <VirtualHost *:443>
 {{ site() }}
     SSLEngine on
+{% if apache_tls == 'letsencrypt' %}
+    SSLCertificateFile /etc/letsencrypt/live/{{ item.name }}/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/{{ item.name }}/privkey.pem
+{% else %}
     SSLCertificateFile {{ apache_ssl_cert }}
     SSLCertificateKeyFile {{ apache_ssl_key }}
+{% endif %}
 {% if item.proxy_to is defined %}
     RequestHeader set X-Forwarded-Proto "https"
 {% endif %}
