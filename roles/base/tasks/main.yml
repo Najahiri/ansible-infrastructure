@@ -1,0 +1,99 @@
+# --- OS Check ---
+- name: This setup expects Debian 13 or newer
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Debian'
+      - ansible_facts['distribution_major_version'] | int >= 13
+
+# --- Packages ---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# --- Directories ---
+- name: Create shared top-level directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ base_directories }}"
+
+# --- Admin user (no sudo; root via su) ---
+- name: Create admin user
+  ansible.builtin.user:
+    name: "{{ base_admin_user }}"
+    shell: /bin/bash
+    groups: [adm]
+    append: true
+
+- name: Authorize admin SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ base_admin_user }}"
+    key: "{{ item }}"
+    state: present
+  loop: "{{ base_admin_ssh_keys }}"
+
+- name: Remove users that should not exist
+  ansible.builtin.user:
+    name: "{{ item }}"
+    state: absent
+    remove: true
+  loop: "{{ base_removed_users }}"
+
+- name: Remove the sudo rules cloud-init creates
+  ansible.builtin.file:
+    path: /etc/sudoers.d/90-cloud-init-users
+    state: absent
+  when: base_removed_users | length > 0
+
+# --- SSH hardening ---
+- name: SSH hardening settings
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+  notify: Reload ssh
+
+# --- Firewall ---
+- name: Allow SSH through the firewall
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+
+- name: Enable firewall, deny incoming by default
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    policy: deny
+
+# --- fail2ban ---
+- name: fail2ban SSH jail
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd.local
+    content: |
+      # Managed by Ansible
+      [sshd]
+      enabled = true
+      backend = systemd
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Ensure fail2ban is running
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+# --- Automatic security updates ---
+- name: Enable unattended upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"

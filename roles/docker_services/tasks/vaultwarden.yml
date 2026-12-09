@@ -1,0 +1,26 @@
+- name: Create Vaultwarden stack directory
+  ansible.builtin.file:
+    path: "{{ vaultwarden_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create Vaultwarden data directory
+  ansible.builtin.file:
+    path: "{{ vaultwarden_data_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Deploy Vaultwarden compose file
+  ansible.builtin.template:
+    src: vaultwarden.compose.yml.j2
+    dest: "{{ vaultwarden_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Start Vaultwarden
+  community.docker.docker_compose_v2:
+    project_src: "{{ vaultwarden_dir }}"
+    state: present

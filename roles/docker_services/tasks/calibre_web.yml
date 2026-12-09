@@ -1,0 +1,39 @@
+- name: Create calibre-web system user
+  ansible.builtin.user:
+    name: calibre
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+  register: calibre_web_account
+
+- name: Create calibre-web stack directory
+  ansible.builtin.file:
+    path: "{{ calibre_web_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create calibre-web config and library directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: calibre
+    group: calibre
+    mode: "0750"
+  loop:
+    - "{{ calibre_web_config_dir }}"
+    - "{{ calibre_web_books_dir }}"
+
+- name: Deploy calibre-web compose file
+  ansible.builtin.template:
+    src: calibre_web.compose.yml.j2
+    dest: "{{ calibre_web_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start calibre-web
+  community.docker.docker_compose_v2:
+    project_src: "{{ calibre_web_dir }}"
+    state: present

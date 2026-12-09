@@ -1,0 +1,14 @@
+services:
+  silverbullet:
+    container_name: silverbullet
+    image: {{ silverbullet_image }}
+    restart: unless-stopped
+    environment:
+      - SB_USER={{ silverbullet_user }}:{{ silverbullet_password }}
+      - SB_REMEMBER_ME_HOURS=168
+      - PUID={{ silverbullet_account.uid }}
+      - PGID={{ silverbullet_account.group }}
+    volumes:
+      - {{ silverbullet_data_dir }}:/data
+    ports:
+      - "{{ silverbullet_listen }}:{{ silverbullet_port }}:3000"

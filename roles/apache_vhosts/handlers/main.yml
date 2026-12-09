@@ -1,0 +1,9 @@
+- name: Reload apache
+  ansible.builtin.service:
+    name: apache2
+    state: reloaded
+
+- name: Restart apache
+  ansible.builtin.service:
+    name: apache2
+    state: restarted

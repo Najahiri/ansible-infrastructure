@@ -1,0 +1,15 @@
+# Managed by Ansible
+[Unit]
+Description=Foundry Virtual Tabletop
+After=network.target
+
+[Service]
+Type=simple
+User=foundry
+Group=foundry
+WorkingDirectory={{ foundry_install_dir }}
+ExecStart=/usr/bin/node {{ foundry_install_dir }}/{{ foundry_main }} --dataPath={{ foundry_data_dir }} --port={{ foundry_port }}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+foundry_node_major: "24"
+foundry_zip: "{{ playbook_dir }}/files/foundryvtt.zip"
+foundry_main: main.js
+foundry_install_dir: /opt/foundryvtt
+foundry_data_dir: /home/foundry/foundrydata
+foundry_port: 30000

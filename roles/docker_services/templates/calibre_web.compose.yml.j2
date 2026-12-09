@@ -1,0 +1,15 @@
+services:
+  calibre-web:
+    container_name: calibre-web
+    image: {{ calibre_web_image }}
+    restart: unless-stopped
+    environment:
+      - PUID={{ calibre_web_account.uid }}
+      - PGID={{ calibre_web_account.group }}
+      - TZ={{ calibre_web_timezone }}
+      - DOCKER_MODS=linuxserver/mods:universal-calibre
+    volumes:
+      - {{ calibre_web_config_dir }}:/config
+      - {{ calibre_web_books_dir }}:/books
+    ports:
+      - "127.0.0.1:{{ calibre_web_port }}:8083"

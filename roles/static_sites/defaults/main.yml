@@ -1,0 +1,3 @@
+static_sites_user: deployer
+static_sites: []
+static_sites_deploy_keys: {}

@@ -1,0 +1,6 @@
+.ssh
+files/foundryvtt*.zip
+.env
+cloud-init.yaml
+host_vars/bigini
+MIGRATION.md

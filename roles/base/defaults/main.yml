@@ -1,0 +1,8 @@
+base_packages: [cron, curl, ca-certificates, ufw, fail2ban, python3-systemd, unattended-upgrades]
+base_directories: []
+
+base_admin_user: admin
+base_admin_ssh_keys: []
+base_removed_users: []
+
+base_ssh_permit_root_login: "no"

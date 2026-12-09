@@ -1,0 +1,65 @@
+- name: Install git
+  ansible.builtin.apt:
+    name: git
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create deploy user
+  ansible.builtin.user:
+    name: "{{ static_sites_user }}"
+    system: true
+    home: "/home/{{ static_sites_user }}"
+    create_home: true
+    shell: /usr/sbin/nologin
+
+- name: Create .ssh directory for the deploy user
+  ansible.builtin.file:
+    path: "/home/{{ static_sites_user }}/.ssh"
+    state: directory
+    owner: "{{ static_sites_user }}"
+    group: "{{ static_sites_user }}"
+    mode: "0700"
+
+- name: Install deploy keys
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "/home/{{ static_sites_user }}/.ssh/deploy_{{ item.key }}"
+    owner: "{{ static_sites_user }}"
+    group: "{{ static_sites_user }}"
+    mode: "0600"
+  loop: "{{ static_sites_deploy_keys | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+
+- name: Create site directories
+  ansible.builtin.file:
+    path: "{{ item.dest }}"
+    state: directory
+    owner: "{{ static_sites_user }}"
+    group: "{{ static_sites_user }}"
+    mode: "0755"
+  loop: "{{ static_sites }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Clone site repositories (first time only; deploys update them)
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - "{{ static_sites_user }}"
+      - --
+      - git
+      - clone
+      - --branch
+      - "{{ item.version | default('main') }}"
+      - --config
+      - "core.sshCommand=ssh -o StrictHostKeyChecking=accept-new{{ (' -i /home/' ~ static_sites_user ~ '/.ssh/deploy_' ~ item.name ~ ' -o IdentitiesOnly=yes') if item.deploy_key is defined else '' }}"
+      - "{{ item.repo }}"
+      - "{{ item.dest }}"
+    creates: "{{ item.dest }}/.git"
+  loop: "{{ static_sites }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -1,0 +1,108 @@
+# --- Packages ---
+- name: Install PHP, MariaDB and helpers
+  ansible.builtin.apt:
+    name:
+      - libapache2-mod-php
+      - php-gd
+      - php-mysql
+      - php-curl
+      - php-mbstring
+      - php-intl
+      - php-gmp
+      - php-bcmath
+      - php-xml
+      - php-zip
+      - php-imagick
+      - mariadb-server
+      - python3-pymysql
+      - bzip2
+      - acl
+      - cron
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  notify: Restart apache
+
+- name: PHP settings for Nextcloud
+  ansible.builtin.copy:
+    dest: "/etc/php/{{ nextcloud_php_version }}/apache2/conf.d/90-nextcloud.ini"
+    content: |
+      ; Managed by Ansible
+      memory_limit = 512M
+      upload_max_filesize = 1G
+      post_max_size = 1G
+    mode: "0644"
+  notify: Restart apache
+
+# --- Database ---
+- name: Create Nextcloud database
+  community.mysql.mysql_db:
+    name: "{{ nextcloud_db_name }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Create Nextcloud database user
+  community.mysql.mysql_user:
+    name: "{{ nextcloud_db_user }}"
+    password: "{{ nextcloud_db_password }}"
+    host: localhost
+    priv: "{{ nextcloud_db_name }}.*:ALL"
+    column_case_sensitive: true
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  no_log: true
+
+# --- Files ---
+- name: Download and unpack Nextcloud
+  ansible.builtin.unarchive:
+    src: "https://download.nextcloud.com/server/releases/{{ nextcloud_archive }}"
+    dest: "{{ nextcloud_dir | dirname }}"
+    remote_src: true
+    owner: www-data
+    group: www-data
+    creates: "{{ nextcloud_dir }}/occ"
+
+- name: Create data directory
+  ansible.builtin.file:
+    path: "{{ nextcloud_data_dir }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0750"
+
+# --- Install (only if not installed yet) ---
+- name: Run Nextcloud installer
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - www-data
+      - --
+      - php
+      - occ
+      - maintenance:install
+      - --database=mysql
+      - "--database-name={{ nextcloud_db_name }}"
+      - "--database-user={{ nextcloud_db_user }}"
+      - "--database-pass={{ nextcloud_db_password }}"
+      - "--admin-user={{ nextcloud_admin_user }}"
+      - "--admin-pass={{ nextcloud_admin_password }}"
+      - "--data-dir={{ nextcloud_data_dir }}"
+    chdir: "{{ nextcloud_dir }}"
+    creates: "{{ nextcloud_dir }}/config/config.php"
+  no_log: "{{ hide_secrets | default(true) }}"
+
+- name: Nextcloud settings managed by Ansible
+  ansible.builtin.template:
+    src: ansible.config.php.j2
+    dest: "{{ nextcloud_dir }}/config/ansible.config.php"
+    owner: www-data
+    group: www-data
+    mode: "0640"
+
+- name: Nextcloud background jobs via cron
+  ansible.builtin.cron:
+    name: nextcloud background jobs
+    user: www-data
+    minute: "*/5"
+    job: "php -f {{ nextcloud_dir }}/cron.php"

@@ -1,0 +1,16 @@
+#cloud-config
+users:
+  - name: daniele
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHnfd0XnYx7+9aqaY+Eni37hvy3VM8kODmEvQsYbwdbY ansible-lab
+chpasswd:
+  expire: false
+  users:
+    - name: root
+      type: hash
+      # Hash of the password in `.env`, generated with openssl passwd -6
+      password: "XXX"
+packages:
+  - openssh-server
+  - python3

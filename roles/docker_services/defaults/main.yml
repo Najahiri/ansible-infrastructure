@@ -1,0 +1,24 @@
+docker_services_stacks: []
+
+silverbullet_dir: /opt/stacks/silverbullet
+silverbullet_image: ghcr.io/silverbulletmd/silverbullet:latest
+silverbullet_listen: "0.0.0.0"
+silverbullet_port: 3000
+silverbullet_user: admin
+silverbullet_data_dir: "{{ silverbullet_dir }}/data"
+# Required, no default: silverbullet_password
+
+vaultwarden_dir: /opt/stacks/vaultwarden
+vaultwarden_image: vaultwarden/server:latest
+vaultwarden_port: 8081
+vaultwarden_url: https://vaultwarden.example
+vaultwarden_signups_allowed: false
+vaultwarden_data_dir: "{{ vaultwarden_dir }}/data"
+vaultwarden_admin_token: ""
+
+calibre_web_dir: /opt/stacks/calibre-web
+calibre_web_image: lscr.io/linuxserver/calibre-web:latest
+calibre_web_config_dir: "{{ calibre_web_dir }}/config"
+calibre_web_books_dir: "{{ calibre_web_dir }}/books"
+calibre_web_port: 8083
+calibre_web_timezone: Europe/Zurich

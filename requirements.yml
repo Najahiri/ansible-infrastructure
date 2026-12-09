@@ -1,0 +1,6 @@
+# requirements.yml
+collections:
+  - name: community.general
+  - name: community.docker
+  - name: community.mysql
+  - name: ansible.posix

@@ -1,0 +1,8 @@
+- name: Install Docker
+  ansible.builtin.import_tasks: docker.yml
+
+- name: Deploy stacks
+  ansible.builtin.include_tasks: "{{ stack }}.yml"
+  loop: "{{ docker_services_stacks }}"
+  loop_control:
+    loop_var: stack

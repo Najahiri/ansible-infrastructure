@@ -1,0 +1,91 @@
+- name: Fill in per-site defaults
+  ansible.builtin.set_fact:
+    wordpress_sites_full: >-
+      {{ wordpress_sites_full | default([]) + [ {
+           'path': wordpress_root ~ '/' ~ item.name,
+           'db_name': 'wp_' ~ item.name,
+           'db_user': 'wp_' ~ item.name
+         } | combine(item) ] }}
+  loop: "{{ wordpress_sites }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Install PHP and MariaDB for WordPress
+  ansible.builtin.apt:
+    name:
+      - libapache2-mod-php
+      - php-mysql
+      - php-curl
+      - php-gd
+      - php-intl
+      - php-mbstring
+      - php-xml
+      - php-zip
+      - php-imagick
+      - mariadb-server
+      - python3-pymysql
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  notify: Restart apache
+
+- name: Create WordPress databases
+  community.mysql.mysql_db:
+    name: "{{ item.db_name }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop: "{{ wordpress_sites_full }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create WordPress database users
+  community.mysql.mysql_user:
+    name: "{{ item.db_user }}"
+    password: "{{ item.db_password }}"
+    host: localhost
+    priv: "{{ item.db_name }}.*:ALL"
+    column_case_sensitive: true
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop: "{{ wordpress_sites_full }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Create site directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop: "{{ wordpress_sites_full }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Download and unpack WordPress
+  ansible.builtin.unarchive:
+    src: "https://wordpress.org/{{ wordpress_archive }}"
+    dest: "{{ item.path }}"
+    remote_src: true
+    extra_opts: [--strip-components=1]
+    owner: www-data
+    group: www-data
+    creates: "{{ item.path }}/wp-load.php"
+  loop: "{{ wordpress_sites_full }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create wp-config.php (first time only, so the salts stay stable)
+  ansible.builtin.template:
+    src: wp-config.php.j2
+    dest: "{{ item.path }}/wp-config.php"
+    owner: www-data
+    group: www-data
+    mode: "0640"
+    force: false
+  loop: "{{ wordpress_sites_full }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true

@@ -1,0 +1,30 @@
+apache_tls: selfsigned
+vaultwarden_url: https://vaultwarden.test
+vaultwarden_signups_allowed: true
+nextcloud_domain: nextcloud.test
+
+apache_vhosts:
+  - name: silverbullet
+    server_name: silverbullet.test
+    proxy_to: "http://127.0.0.1:{{ silverbullet_port }}/"
+  - name: vaultwarden
+    server_name: vaultwarden.test
+    proxy_to: "http://127.0.0.1:{{ vaultwarden_port }}/"
+    websocket: true
+  - name: calibre-web
+    server_name: calibre.test
+    proxy_to: "http://127.0.0.1:{{ calibre_web_port }}/"
+  - name: foundry
+    server_name: foundry.test
+    proxy_to: "http://127.0.0.1:{{ foundry_port }}/"
+    websocket: true
+  - name: nextcloud
+    server_name: nextcloud.test
+    document_root: /srv/dataSSD/nextcloud
+  - name: najahiri
+    server_name: najahiri.test
+    document_root: /srv/dataSSD/daniele_blog/najahiri.blog/_site
+    allow_override: None
+  - name: orlic
+    server_name: orlic.test
+    document_root: /srv/dataSSD/orlic-website/wordpress

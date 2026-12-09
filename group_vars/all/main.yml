@@ -1,0 +1,7 @@
+ansible_python_interpreter: /usr/bin/python3
+ansible_become_method: su
+ansible_become_flags: "-l"
+
+base_admin_user: daniele
+base_admin_ssh_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHnfd0XnYx7+9aqaY+Eni37hvy3VM8kODmEvQsYbwdbY ansible-lab"

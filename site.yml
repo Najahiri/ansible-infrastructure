@@ -1,0 +1,25 @@
+- name: Services server
+  hosts: services
+  become: true
+  roles:
+    - base
+    - docker_services
+    - apache_vhosts
+    - nextcloud
+    - wordpress
+    - static_sites
+    - foundry
+
+- name: Smoke test
+  hosts: services
+  tasks:
+    - name: Every vhost answers
+      ansible.builtin.uri:
+        url: "https://{{ item.server_name }}/"
+        validate_certs: false
+        status_code: [200, 301, 302, 303, 307, 401]
+      loop: "{{ apache_vhosts }}"
+      loop_control:
+        label: "{{ item.server_name }}"
+      delegate_to: localhost
+      become: false

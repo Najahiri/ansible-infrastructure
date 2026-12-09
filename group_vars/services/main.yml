@@ -1,0 +1,56 @@
+# --- Base directories
+base_directories:
+  - /srv/dataSSD
+
+# --- Secrets: the values live in host_vars/<host>/vault.yml ---
+ansible_become_password: "{{ vault_become_password }}"
+silverbullet_user: "najahiri"
+silverbullet_password: "{{ vault_silverbullet_password }}"
+nextcloud_db_password: "{{ vault_nextcloud_db_password }}"
+nextcloud_admin_password: "{{ vault_nextcloud_admin_password }}"
+vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
+silverbullet_port: 3023
+vaultwarden_port: 10000
+calibre_web_port: 8083
+foundry_port: 30000
+
+# --- Docker stacks ---
+docker_services_stacks: [silverbullet, vaultwarden, calibre_web]
+silverbullet_listen: "127.0.0.1"
+
+# --- Pinned to what the real server runs (checked 2026-12-06) ---
+silverbullet_image: ghcr.io/silverbulletmd/silverbullet:3.0.0
+vaultwarden_image: vaultwarden/server:1.37.5
+calibre_web_image: lscr.io/linuxserver/calibre-web:0.6.27-ls411
+nextcloud_version: "35.0.3"
+wordpress_version: "7.1.5"
+foundry_zip: "{{ playbook_dir }}/files/foundryvtt-14.368.zip"
+
+# --- Data locations as on the real server ---
+silverbullet_data_dir: /srv/dataSSD/silverbullet/data
+vaultwarden_data_dir: /srv/dataSSD/vaultwarden
+calibre_web_config_dir: /srv/dataSSD/calibre-web/config
+calibre_web_books_dir: /srv/dataSSD/calibre-web/books
+foundry_install_dir: /srv/dataSSD/foundry_D/foundryvtt
+foundry_data_dir: /srv/dataSSD/foundry_D/userdata
+nextcloud_dir: /srv/dataSSD/nextcloud
+nextcloud_data_dir: /srv/dataSSD/nextcloud/data
+nextcloud_db_name: nextclouddb
+nextcloud_db_user: nextcloudadmin
+
+# --- Sites ---
+static_sites:
+  - name: najahiri
+    repo: git@github.com:Najahiri/najahiri.blog.git
+    dest: /srv/dataSSD/daniele_blog/najahiri.blog
+    deploy_key: true
+
+static_sites_deploy_keys:
+  najahiri: "{{ vault_najahiri_deploy_key }}"
+
+wordpress_sites:
+  - name: orlic
+    path: /srv/dataSSD/orlic-website/wordpress
+    db_name: orlicWordpress
+    db_user: "{{ vault_wordpress_orlic_db_user }}"
+    db_password: "{{ vault_wordpress_orlic_db_password }}"

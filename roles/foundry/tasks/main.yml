@@ -1,0 +1,82 @@
+# --- Node.js from NodeSource ---
+- name: Install prerequisites
+  ansible.builtin.apt:
+    name: [unzip, python3-debian]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add NodeSource repository
+  ansible.builtin.deb822_repository:
+    name: nodesource
+    types: deb
+    uris: "https://deb.nodesource.com/node_{{ foundry_node_major }}.x"
+    suites: nodistro
+    components: main
+    signed_by: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+  register: nodesource_repo
+
+- name: Install Node.js
+  ansible.builtin.apt:
+    name: nodejs
+    state: present
+    update_cache: "{{ nodesource_repo is changed }}"
+
+- name: Read Node.js version
+  ansible.builtin.command: node --version
+  register: node_version
+  changed_when: false
+  check_mode: false
+
+- name: Make sure Node.js is new enough
+  ansible.builtin.assert:
+    that: node_version.stdout[1:] is version(foundry_node_major, '>=')
+    fail_msg: "Node.js {{ node_version.stdout }} is too old; Foundry needs {{ foundry_node_major }}+"
+
+# --- Foundry ---
+- name: Create foundry user
+  ansible.builtin.user:
+    name: foundry
+    system: true
+    home: /home/foundry
+    create_home: true
+    shell: /usr/sbin/nologin
+
+- name: Create install directory
+  ansible.builtin.file:
+    path: "{{ foundry_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Unpack Foundry (first time only)
+  ansible.builtin.unarchive:
+    src: "{{ foundry_zip }}"
+    dest: "{{ foundry_install_dir }}"
+    owner: root
+    group: root
+    creates: "{{ foundry_install_dir }}/{{ foundry_main }}"
+  notify: Restart foundry
+
+- name: Create data directory
+  ansible.builtin.file:
+    path: "{{ foundry_data_dir }}"
+    state: directory
+    owner: foundry
+    group: foundry
+    mode: "0750"
+
+- name: Install systemd service
+  ansible.builtin.template:
+    src: foundryvtt.service.j2
+    dest: /etc/systemd/system/foundryvtt.service
+    mode: "0644"
+  notify: Restart foundry
+
+- name: Start and enable Foundry
+  ansible.builtin.systemd:
+    name: foundryvtt
+    state: started
+    enabled: true
+    daemon_reload: true

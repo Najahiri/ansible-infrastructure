@@ -1,0 +1,5 @@
+wordpress_version: latest
+wordpress_root: /var/www
+# names: letters, digits, underscores only
+wordpress_sites: []
+wordpress_archive: "{{ 'latest' if wordpress_version == 'latest' else 'wordpress-' ~ wordpress_version }}.tar.gz"

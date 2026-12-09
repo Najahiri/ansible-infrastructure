@@ -1,0 +1,36 @@
+- name: Create silverbullet system user
+  ansible.builtin.user:
+    name: silverbullet
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+  register: silverbullet_account
+
+- name: Create stack directory
+  ansible.builtin.file:
+    path: "{{ silverbullet_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create data directory
+  ansible.builtin.file:
+    path: "{{ silverbullet_data_dir }}"
+    state: directory
+    owner: silverbullet
+    group: silverbullet
+    mode: "0750"
+
+- name: Deploy compose file
+  ansible.builtin.template:
+    src: silverbullet.compose.yml.j2
+    dest: "{{ silverbullet_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0600"        
+
+- name: Start SilverBullet
+  community.docker.docker_compose_v2:
+    project_src: "{{ silverbullet_dir }}"
+    state: present

@@ -1,0 +1,5 @@
+- name: Restart foundry
+  ansible.builtin.systemd:
+    name: foundryvtt
+    state: restarted
+    daemon_reload: true

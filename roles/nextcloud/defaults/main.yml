@@ -1,0 +1,13 @@
+nextcloud_version: latest
+nextcloud_dir: /var/www/nextcloud
+nextcloud_data_dir: /srv/nextcloud-data
+nextcloud_domain: nextcloud.example
+nextcloud_php_version: "8.4"
+
+nextcloud_db_name: nextcloud
+nextcloud_db_user: nextcloud
+nextcloud_admin_user: admin
+# Required, no default: nextcloud_db_password, nextcloud_admin_password
+nextcloud_url: "https://{{ nextcloud_domain }}"
+
+nextcloud_archive: "{{ 'latest' if nextcloud_version == 'latest' else 'nextcloud-' ~ nextcloud_version }}.tar.bz2"

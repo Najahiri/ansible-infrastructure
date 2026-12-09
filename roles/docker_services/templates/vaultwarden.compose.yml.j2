@@ -1,0 +1,15 @@
+services:
+  vaultwarden:
+    container_name: vaultwarden
+    image: {{ vaultwarden_image }}
+    restart: unless-stopped
+    environment:
+      DOMAIN: "{{ vaultwarden_url }}"
+      SIGNUPS_ALLOWED: "{{ vaultwarden_signups_allowed | ternary('true', 'false') }}"
+{% if vaultwarden_admin_token %}
+      ADMIN_TOKEN: "{{ vaultwarden_admin_token | replace('$', '$$') }}"
+{% endif %}
+    volumes:
+      - {{ vaultwarden_data_dir }}:/data
+    ports:
+      - "127.0.0.1:{{ vaultwarden_port }}:80"

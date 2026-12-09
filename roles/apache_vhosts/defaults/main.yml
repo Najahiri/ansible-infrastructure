@@ -1,0 +1,9 @@
+apache_modules: [proxy, proxy_http, headers, rewrite, ssl]
+
+# apache_vhosts is setup in group_vars/services.yml
+apache_vhosts: []
+
+# TODO: Change this to letsencrypt
+apache_tls: "none"
+apache_ssl_cert: /etc/ssl/certs/ssl-cert-snakeoil.pem
+apache_ssl_key: /etc/ssl/private/ssl-cert-snakeoil.key
