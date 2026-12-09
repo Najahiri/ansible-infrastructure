@@ -103,4 +103,4 @@
 # --- Vhosts, second pass: adds HTTPS where a certificate now exists ---
 - name: Add the HTTPS vhosts
   ansible.builtin.include_tasks: vhosts.yml
-  when: apache_tls == 'letsencrypt'
+  when: apache_tls == 'letsencrypt' and certbot_result is changed

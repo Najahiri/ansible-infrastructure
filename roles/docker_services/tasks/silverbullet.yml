@@ -34,3 +34,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ silverbullet_dir }}"
     state: present
+  register: compose_result
+  retries: 3
+  delay: 15
+  until: compose_result is succeeded

@@ -4,3 +4,4 @@ files/foundryvtt*.zip
 cloud-init.yaml
 host_vars/bigini
 MIGRATION.md
+host_vars/linode-test

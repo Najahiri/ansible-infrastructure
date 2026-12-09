@@ -1,15 +1,13 @@
-- name: Check which vhosts have a Let's Encrypt certificate
-  ansible.builtin.stat:
-    path: "/etc/letsencrypt/live/{{ item.name }}/fullchain.pem"
-  loop: "{{ apache_vhosts }}"
-  loop_control:
-    label: "{{ item.name }}"
-  register: apache_cert_stat
+- name: Find existing Let's Encrypt certificates
+  ansible.builtin.find:
+    paths: /etc/letsencrypt/live
+    file_type: directory
+  register: apache_cert_dirs
   when: apache_tls == 'letsencrypt'
 
-- name: Remember the result per vhost
+- name: Remember which vhosts have one
   ansible.builtin.set_fact:
-    apache_cert_present: "{{ dict(apache_cert_stat.results | map(attribute='item.name') | zip(apache_cert_stat.results | map(attribute='stat.exists'))) }}"
+    apache_cert_present: "{{ dict(apache_cert_dirs.files | map(attribute='path') | map('basename') | product([true])) }}"
   when: apache_tls == 'letsencrypt'
 
 - name: Deploy vhost configs
