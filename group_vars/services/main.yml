@@ -4,11 +4,13 @@ base_directories:
 
 # --- Secrets: the values live in host_vars/<host>/vault.yml ---
 ansible_become_password: "{{ vault_become_password }}"
-silverbullet_user: "najahiri"
+silverbullet_user: "{{ vault_silverbullet_user }}"
 silverbullet_password: "{{ vault_silverbullet_password }}"
 nextcloud_db_password: "{{ vault_nextcloud_db_password }}"
 nextcloud_admin_password: "{{ vault_nextcloud_admin_password }}"
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
+
+# --- Ports ---
 silverbullet_port: 3023
 vaultwarden_port: 10000
 calibre_web_port: 8083

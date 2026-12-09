@@ -9,7 +9,7 @@ chpasswd:
   users:
     - name: root
       type: hash
-      # Hash of the password in `.env`, generated with openssl passwd -6
+      # Hash of vault_become_password, generated with openssl passwd -6
       password: "XXX"
 packages:
   - openssh-server
