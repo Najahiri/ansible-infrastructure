@@ -1,0 +1,5 @@
+- name: Restart static site webhook
+  ansible.builtin.systemd:
+    name: webhook-static-sites
+    state: restarted
+    daemon_reload: true

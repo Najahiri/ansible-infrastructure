@@ -25,6 +25,9 @@ apache_vhosts:
     server_name: najahiri.test
     document_root: /srv/dataSSD/daniele_blog/najahiri.blog/_site
     allow_override: None
+    proxy_paths:
+      - path: /hooks/
+        to: "http://127.0.0.1:{{ static_sites_webhook_port }}/hooks/"
   - name: orlic
     server_name: orlic.test
     document_root: /srv/dataSSD/orlic-website/wordpress

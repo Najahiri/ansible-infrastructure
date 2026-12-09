@@ -1,3 +1,6 @@
 static_sites_user: deployer
 static_sites: []
 static_sites_deploy_keys: {}
+
+static_sites_webhook_port: 9000
+static_sites_webhook_secrets: {}

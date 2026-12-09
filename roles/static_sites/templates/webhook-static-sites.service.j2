@@ -1,0 +1,14 @@
+# Managed by Ansible
+[Unit]
+Description=Webhook listener for static site deploys
+After=network.target
+
+[Service]
+User={{ static_sites_user }}
+Group={{ static_sites_user }}
+ExecStart=/usr/bin/webhook -hooks /etc/webhook/static-sites.yaml -ip 127.0.0.1 -port {{ static_sites_webhook_port }} -verbose
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

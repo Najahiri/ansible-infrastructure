@@ -9,12 +9,15 @@ silverbullet_password: "{{ vault_silverbullet_password }}"
 nextcloud_db_password: "{{ vault_nextcloud_db_password }}"
 nextcloud_admin_password: "{{ vault_nextcloud_admin_password }}"
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
+static_sites_webhook_secrets:
+  najahiri: "{{ vault_najahiri_webhook_secret }}"
 
 # --- Ports ---
-silverbullet_port: 3023
-vaultwarden_port: 10000
 calibre_web_port: 8083
 foundry_port: 30000
+silverbullet_port: 3023
+vaultwarden_port: 10000
+static_sites_webhook_port: 9000
 
 # --- Docker stacks ---
 docker_services_stacks: [silverbullet, vaultwarden, calibre_web]

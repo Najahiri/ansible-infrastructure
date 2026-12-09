@@ -1,0 +1,26 @@
+# Managed by Ansible
+{% for site in static_sites if site.name in static_sites_webhook_secrets %}
+- id: deploy-{{ site.name }}
+  execute-command: /usr/bin/git
+  command-working-directory: {{ site.dest }}
+  pass-arguments-to-command:
+    - source: string
+      name: pull
+    - source: string
+      name: --ff-only
+  response-message: "Deploy started"
+  trigger-rule:
+    and:
+      - match:
+          type: payload-hmac-sha256
+          secret: {{ static_sites_webhook_secrets[site.name] | to_json }}
+          parameter:
+            source: header
+            name: X-Hub-Signature-256
+      - match:
+          type: value
+          value: "refs/heads/{{ site.version | default('main') }}"
+          parameter:
+            source: payload
+            name: ref
+{% endfor %}

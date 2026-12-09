@@ -46,6 +46,10 @@
     SSLCertificateFile {{ apache_ssl_cert }}
     SSLCertificateKeyFile {{ apache_ssl_key }}
 {% endif %}
+{% for p in item.proxy_paths | default([]) %}
+    ProxyPass {{ p.path }} {{ p.to }}
+    ProxyPassReverse {{ p.path }} {{ p.to }}
+{% endfor %}
 {% if item.proxy_to is defined %}
     RequestHeader set X-Forwarded-Proto "https"
 {% endif %}

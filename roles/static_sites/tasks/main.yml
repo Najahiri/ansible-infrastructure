@@ -63,3 +63,46 @@
   loop: "{{ static_sites }}"
   loop_control:
     label: "{{ item.name }}"
+
+# --- Webhook: GitHub calls it on push, it runs git pull ---
+- name: Install webhook
+  ansible.builtin.apt:
+    name: webhook
+    state: present
+  when: static_sites_webhook_secrets | length > 0
+
+- name: Create webhook config folder
+  ansible.builtin.file:
+    path: /etc/webhook
+    state: directory
+    owner: root
+    group: "{{ static_sites_user }}"
+    mode: "0750"
+  when: static_sites_webhook_secrets | length > 0
+
+- name: Deploy hook definitions
+  ansible.builtin.template:
+    src: static-sites-hooks.yaml.j2
+    dest: /etc/webhook/static-sites.yaml
+    owner: root
+    group: "{{ static_sites_user }}"
+    mode: "0640"
+  diff: false                        # the file contains the secrets
+  notify: Restart static site webhook
+  when: static_sites_webhook_secrets | length > 0
+
+- name: Install webhook service
+  ansible.builtin.template:
+    src: webhook-static-sites.service.j2
+    dest: /etc/systemd/system/webhook-static-sites.service
+    mode: "0644"
+  notify: Restart static site webhook
+  when: static_sites_webhook_secrets | length > 0
+
+- name: Start webhook service
+  ansible.builtin.systemd:
+    name: webhook-static-sites
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: static_sites_webhook_secrets | length > 0
